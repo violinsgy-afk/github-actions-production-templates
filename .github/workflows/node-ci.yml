@@ -1,0 +1,85 @@
+# =============================================================================
+# Node.js CI — lint, type-check, test, and build on every push and PR
+# =============================================================================
+#
+# WHAT THIS DOES
+#   Runs your Node.js project's checks on GitHub-hosted runners:
+#   install (npm ci) -> lint -> type-check -> test -> build.
+#   Steps whose npm script does not exist in your package.json are skipped
+#   automatically (see the --if-present flags below), so the workflow works
+#   out of the box for most projects.
+#
+# HOW TO USE
+#   1. Copy this file to:  .github/workflows/node-ci.yml  in your repository.
+#   2. Adjust the Node.js versions in the matrix if needed.
+#   3. Commit and push. That's it.
+#
+# PREREQUISITES / ASSUMPTIONS
+#   - Your project uses npm and has a package-lock.json committed.
+#     (For pnpm/yarn you must swap the install and cache settings —
+#      setup-node supports cache: 'pnpm' / 'yarn' with the matching
+#      package manager installed first.)
+#   - Scripts are looked up in package.json: "lint", "typecheck", "test",
+#     "build". Missing scripts are skipped because of --if-present.
+#     If a check MUST run (e.g. tests), remove --if-present from that step
+#     so the workflow fails loudly when the script is missing.
+#   - Runs on GitHub-hosted Ubuntu runners. Self-hosted runners need the
+#     matching labels instead of `ubuntu-latest`.
+#
+# PERMISSIONS
+#   Read-only repository access is enough. Nothing is published or deployed.
+# =============================================================================
+
+name: Node.js CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Least privilege: this workflow only reads the code.
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same branch/PR to save runner minutes.
+concurrency:
+  group: node-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      # Keep testing the other Node version even if one fails.
+      fail-fast: false
+      matrix:
+        # Use the Node.js versions you actually support in production.
+        node-version: [20, 22]
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          # Caches the npm cache directory keyed by package-lock.json.
+          cache: npm
+
+      - name: Install dependencies (clean, from lockfile)
+        run: npm ci
+
+      - name: Lint (skipped if no "lint" script exists)
+        run: npm run lint --if-present
+
+      - name: Type-check (skipped if no "typecheck" script exists)
+        run: npm run typecheck --if-present
+
+      - name: Test
+        run: npm test --if-present
+
+      - name: Build (skipped if no "build" script exists)
+        run: npm run build --if-present
