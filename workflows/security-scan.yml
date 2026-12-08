@@ -1,0 +1,112 @@
+# =============================================================================
+# Security Scan — CodeQL code scanning + dependency review
+# =============================================================================
+#
+# WHAT THIS DOES
+#   1. CodeQL: static analysis of your code for security vulnerabilities and
+#      common bugs. Runs on pushes to `main`, on pull requests, and weekly
+#      (so new CodeQL queries also re-check unchanged code). Findings appear
+#      under the repository's "Security" tab -> "Code scanning".
+#   2. Dependency Review (pull requests only): fails the PR if it introduces
+#      a dependency with a known vulnerability of severity HIGH or above,
+#      so risky dependencies are caught before merge.
+#
+# HOW TO USE
+#   1. Copy this file to:  .github/workflows/security-scan.yml
+#   2. Set the CodeQL language below to YOUR project's language
+#      (see the matrix in the `codeql` job). This template ships with
+#      JavaScript/TypeScript as the default.
+#   3. Commit and push.
+#
+# PREREQUISITES / ASSUMPTIONS
+#   - CodeQL supports: C/C++, C#, Go, Java/Kotlin, JavaScript/TypeScript,
+#     Python, Ruby, Swift. For other languages this workflow does not apply.
+#   - JavaScript/TypeScript, Python and Ruby need no build step. For compiled
+#     languages (Go, Java, C#, C/C++, Swift) the `autobuild` step usually
+#     works; if it fails, replace it with your own build commands — see
+#     https://docs.github.com/en/code-security/codeql-cli/getting-started-with-the-codeql-cli
+#   - Dependency Review needs a dependency graph. GitHub enables it
+#     automatically for public repositories; for private repositories turn on
+#     "Dependency graph" in Settings -> Security -> Code security.
+#   - ALSO RECOMMENDED (repository settings, not part of this file):
+#       * Settings -> Security -> Code security: enable "Secret scanning"
+#         and "Push protection" (free for public repositories).
+#       * Enable Dependabot alerts so vulnerable dependencies already in
+#         the project are reported, not just ones added by PRs.
+#
+# PERMISSIONS
+#   contents: read        — check out the code
+#   security-events: write — upload CodeQL results
+#   actions: read         — required by CodeQL for workflow telemetry
+# =============================================================================
+
+name: Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly re-scan: Mondays 05:30 UTC.
+    - cron: "30 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # >>> Change this to your language(s). <<<
+        # Examples: go, java-kotlin, python, ruby, csharp, cpp, swift
+        language: ["javascript-typescript"]
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+
+      # Works for interpreted languages and most compiled projects.
+      # If this fails for a compiled language, replace it with the exact
+      # commands you use to build the project locally.
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Run CodeQL analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
+
+  dependency-review:
+    name: Dependency review
+    # Only meaningful on pull requests (it diffs the dependency graph).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v4
+        with:
+          # Fail the PR when a newly introduced dependency has a known
+          # vulnerability rated HIGH or CRITICAL.
+          fail-on-severity: high

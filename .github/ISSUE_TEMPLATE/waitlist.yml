@@ -1,0 +1,52 @@
+name: "Full version waitlist"
+description: "Join the waitlist for the paid full edition of this template pack. No email required."
+title: "[Waitlist] "
+labels: ["waitlist"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for your interest in the full edition of the GitHub Actions
+        Production Templates pack. Submitting this issue adds you to the
+        waitlist — when the full version launches, an announcement will be
+        posted in this repository and linked here.
+
+        Planned price: **US$19–29, one-time.** Planned scope and details are
+        in the README. No payment or email address is collected here.
+
+  - type: dropdown
+    id: stacks
+    attributes:
+      label: "Which stack(s) do you want covered first?"
+      description: "Pick the one you would use most. This directly decides what gets built first."
+      multiple: true
+      options:
+        - "Python (pip / uv / Poetry)"
+        - "Go"
+        - "Rust"
+        - "PHP (Composer)"
+        - "Ruby (Bundler)"
+        - "More Node.js / Docker patterns"
+        - "Release automation (changelog, versioning, package publishing)"
+        - "Deployment examples (Fly.io, Render, VPS, AWS)"
+        - "Reusable workflows / composite actions"
+        - "Other (describe below)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Anything specific you need? (optional)"
+      description: "A workflow you wish existed, a pain point in your current CI, or a question about the planned full version."
+      placeholder: "e.g. Monorepo CI that only tests changed packages"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: ack
+    attributes:
+      label: "Please confirm"
+      options:
+        - label: "I understand this is a waitlist only — nothing is being sold yet, and no payment is requested."
+          required: true
